@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monev APBDesa - Sinkron Google Sheets & Drive</title>
+  <link rel="icon" type="image/svg+xml" href="https://kaligiri-maju.com/favicon.png">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #0f766e;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 1.45rem; }
+    .subtitle { color: var(--muted); font-size: 0.88rem; margin-top: 3px; }
+    .sync-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .sync-bar input { flex: 1 1 320px; min-width: 220px; }
+    .sync-status { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 15px; }
+    .card-label { font-size: 0.82rem; color: var(--muted); }
+    .card-value { font-size: 1.25rem; font-weight: 700; margin-top: 5px; color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.35fr; gap: 14px; margin-bottom: 18px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-top: 10px; }
+    input, select, textarea, button { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.88rem; background: #fff; color: var(--text); }
+    textarea { font-family: inherit; resize: vertical; }
+    button { background: var(--primary); color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary { background: #334155; }
+    button.accent { background: #1d4ed8; }
+    button.danger { background: #b91c1c; }
+    button.outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    button.small { padding: 5px 9px; font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; display: inline-block; }
+    .ok { background: #dcfce7; color: #166534; }
+    .warn { background: #fef9c3; color: #854d0e; }
+    .low { background: #fee2e2; color: #991b1b; }
+    .pill { background: #f1f5f9; color: #334155; padding: 2px 7px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+    .pill-warn { background: #ffedd5; color: #9a3412; }
+    .checklist-box { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; }
+    .chk-group { border: 1px solid var(--border); border-radius: 8px; padding: 11px; background: #fafafa; }
+    .chk-group-title { font-size: 0.84rem; font-weight: 700; margin-bottom: 8px; color: #0f172a; }
+    .chk-entry { border-top: 1px dashed #e2e8f0; padding: 8px 0; }
+    .chk-entry:first-of-type { border-top: none; padding-top: 2px; }
+    .chk-item { display: flex; align-items: flex-start; gap: 7px; font-size: 0.83rem; cursor: pointer; }
+    .chk-item input { margin-top: 2px; cursor: pointer; flex: 0 0 auto; }
+    .temuan-input { width: 100%; margin-top: 6px; padding: 6px 8px; font-size: 0.8rem; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; }
+    .temuan-input:focus { outline: 2px solid #99f6e4; border-color: var(--primary); }
+    .photo-box { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; margin-top: 8px; }
+    .photo-card { border: 1px solid var(--border); border-radius: 8px; background: #fff; padding: 6px; font-size: 0.75rem; }
+    .photo-card img { width: 100%; height: 84px; object-fit: cover; border-radius: 5px; display: block; }
+    .photo-caption { margin-top: 4px; color: var(--muted); word-break: break-word; }
+    .photo-link { display: inline-block; margin-top: 3px; font-size: 0.72rem; color: #1d4ed8; text-decoration: none; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .bap-config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 10px; }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    .tim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 10px; }
+    .tim-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: #fafafa; }
+    .tim-inputs { display: flex; flex-direction: column; gap: 6px; }
+    .sig-pad-wrap { margin-top: 8px; }
+    .sig-pad-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    .sig-canvas { width: 100%; height: 110px; border: 1px dashed #94a3b8; border-radius: 6px; background: #fff; touch-action: none; cursor: crosshair; display: block; }
+
+    .print-area { display: none; }
+    @media print {
+      body { background: #fff; padding: 0; color: #000; }
+      .no-print { display: none !important; }
+      .print-area.active-print { display: block; }
+      .print-header { border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 14px; text-align: center; }
+      .print-header h2 { margin: 0; font-size: 1.18rem; letter-spacing: 0.3px; }
+      .print-meta { font-size: 0.8rem; color: #374151; margin-top: 5px; }
+      .print-section { margin-bottom: 14px; }
+      .print-section h3 { font-size: 0.94rem; margin: 0 0 6px 0; }
+      .print-text { font-size: 0.82rem; line-height: 1.45; }
+      table { font-size: 0.76rem; }
+      th, td { padding: 5px 6px; border: 1px solid #9ca3af; }
+      .temuan-list { margin: 4px 0 0 18px; padding: 0; font-size: 0.78rem; }
+      .temuan-list li { margin-bottom: 3px; }
+      .print-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+      .print-photo-item { border: 1px solid #9ca3af; padding: 5px; font-size: 0.74rem; page-break-inside: avoid; }
+      .print-photo-item img { width: 100%; height: 110px; object-fit: cover; display: block; margin-bottom: 4px; }
+      .ttd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 28px; margin-top: 16px; page-break-inside: avoid; }
+      .ttd-box { text-align: center; font-size: 0.82rem; }
+      .ttd-space { height: 64px; display: flex; align-items: center; justify-content: center; }
+      .ttd-space img { max-height: 60px; max-width: 170px; object-fit: contain; display: block; }
+      .ttd-nama { font-weight: 700; text-decoration: underline; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container no-print">
+    <header>
+      <div>
+        <h1>Monev Keuangan APBDesa & Kelengkapan Berkas</h1>
+        <div class="subtitle">Filter Tahun & Desa, Bukti Foto Drive, TTD BAP & Sinkronisasi Google Sheets</div>
+      </div>
+      <div class="toolbar">
+        <select id="filterTahun" onchange="onScopeFilterChange()">
+          <option value="ALL">Semua Tahun Anggaran</option>
+          <option value="2025">TA 2025</option>
+          <option value="2026" selected>TA 2026</option>
+          <option value="2027">TA 2027</option>
+        </select>
+        <select id="filterDesa" onchange="onScopeFilterChange()">
+          <option value="ALL">Semua Desa</option>
+          <option value="Desa Batursari" selected>Desa Batursari</option>
+          <option value="Desa Buniwah">Desa Buniwah</option>
+          <option value="Desa Benda">Desa Benda</option>
+        </select>
+        <select id="filterMetode" onchange="renderFilteredViews()">
+          <option value="ALL">Semua Metode</option>
+          <option value="Swakelola">Swakelola</option>
+          <option value="Penyedia">Penyedia</option>
+        </select>
+        <select id="filterStatus" onchange="renderFilteredViews()">
+          <option value="ALL">Semua Serapan</option>
+          <option value="Optimal">Optimal (>= 75%)</option>
+          <option value="Perlu Pantauan">Perlu Pantauan (40-74%)</option>
+          <option value="Serapan Rendah">Serapan Rendah (< 40%)</option>
+        </select>
+        <button class="outline small" onclick="openPrintMonev()">Cetak Rekap Monev</button>
+        <button class="accent small" onclick="openPrintBAP()">Cetak Berita Acara</button>
+        <button class="secondary small" onclick="resetDemo()">Reset Contoh</button>
+      </div>
+    </header>
+
+    <section class="sync-bar">
+      <input
+        type="url"
+        id="gasUrlInput"
+        placeholder="Tempel Web App URL Google Apps Script (https://script.google.com/macros/s/.../exec)"
+		value="https://script.google.com/macros/s/AKfycbz5xrukCQixrXnh4eUPJSgnxY9t907iL4G9fCkJmh3AwgigABTbC6tye9bU_zzgSWrNRw/exec"
+        oninput="updateGasUrl(this.value)"
+		hidden
+      />
+      <button type="button" class="outline small" id="btnLoadSheets" onclick="loadFromSheets()">Muat dari Sheets</button>
+      <button type="button" class="small" id="btnSaveSheets" onclick="saveToSheets()">Simpan ke Sheets</button>
+      <span class="sync-status" id="syncStatus">Mode lokal (browser)</span>
+    </section>
+
+    <section class="cards">
+      <div class="card">
+        <div class="card-label">Total Pagu Kegiatan</div>
+        <div class="card-value" id="totalPagu">Rp 0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Total Realisasi</div>
+        <div class="card-value" id="totalRealisasi">Rp 0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Rata-rata Kelengkapan Berkas</div>
+        <div class="card-value" id="avgBerkas">0%</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Total Catatan Temuan</div>
+        <div class="card-value" id="totalTemuan">0</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <strong>Grafik Pagu vs Realisasi</strong>
+        <canvas id="monevChart" style="margin-top: 12px;"></canvas>
+      </div>
+      <div class="card">
+        <strong>Input Kegiatan & Monev Baru</strong>
+        <form id="addForm" class="form-grid">
+          <input type="text" id="namaKegiatan" placeholder="Nama kegiatan" required />
+          <select id="formTahun">
+            <option value="2025">TA 2025</option>
+            <option value="2026" selected>TA 2026</option>
+            <option value="2027">TA 2027</option>
+          </select>
+          <input type="text" id="formDesa" placeholder="Nama desa" value="Desa Batursari" required />
+          <select id="bidang">
+            <option>Penyelenggaraan Pemerintahan</option>
+            <option>Pelaksanaan Pembangunan</option>
+            <option>Pembinaan Kemasyarakatan</option>
+            <option>Pemberdayaan Masyarakat</option>
+            <option>Penanggulangan Bencana/Darurat</option>
+          </select>
+          <select id="sumberDana">
+            <option value="DD">Dana Desa (DD)</option>
+            <option value="ADD">Alokasi Dana Desa (ADD)</option>
+            <option value="PADes">PADes</option>
+            <option value="BHPR">Bagi Hasil Pajak/Retribusi</option>
+            <option value="Bankeu">Bantuan Keuangan</option>
+          </select>
+          <select id="metode">
+            <option value="Swakelola">Swakelola</option>
+            <option value="Penyedia">Penyedia</option>
+          </select>
+          <input type="number" id="pagu" placeholder="Pagu (Rp)" min="1000" required />
+          <input type="number" id="realisasi" placeholder="Realisasi (Rp)" min="0" required />
+          <button type="submit">+ Tambah Kegiatan</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 18px;">
+      <strong>Daftar Kegiatan, Realisasi & Kelengkapan Berkas</strong>
+      <div style="overflow-x: auto; margin-top: 10px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Kegiatan</th>
+              <th>TA / Desa</th>
+              <th>Bidang</th>
+              <th>Sumber Dana</th>
+              <th>Metode</th>
+              <th>Pagu / Realisasi</th>
+              <th>Serapan</th>
+              <th>Berkas</th>
+              <th>Temuan</th>
+              <th>Foto</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tabelBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 18px;" id="panelChecklist">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <strong>Checklist & Catatan Temuan Evaluator:</strong>
+          <span id="selectedTitle" style="color: var(--primary); font-weight: 700;">-</span>
+        </div>
+        <span class="pill" id="selectedScore">0 / 0 berkas (0%)</span>
+      </div>
+      <div id="checklistContainer" class="checklist-box"></div>
+    </section>
+
+    <section class="card" id="panelBAP">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <strong>Pengaturan Berita Acara Pemeriksaan (BAP) & Tanda Tangan Tim Pemeriksa</strong>
+          <div class="subtitle">Gambar tanda tangan langsung di kotak pemeriksa, lalu cetak Berita Acara</div>
+        </div>
+        <button class="accent small" onclick="openPrintBAP()">Cetak Berita Acara Sekarang</button>
+      </div>
+
+      <div class="bap-config-grid">
+        <div class="field-group">
+          <label>Nama Desa</label>
+          <input type="text" id="bapDesa" oninput="updateBapField('desa', this.value)" />
+        </div>
+        <div class="field-group">
+          <label>Kecamatan / Kabupaten</label>
+          <input type="text" id="bapWilayah" oninput="updateBapField('wilayah', this.value)" />
+        </div>
+        <div class="field-group">
+          <label>Tahun Anggaran</label>
+          <input type="text" id="bapTahun" oninput="updateBapField('tahun', this.value)" />
+        </div>
+        <div class="field-group">
+          <label>Nomor Berita Acara</label>
+          <input type="text" id="bapNomor" oninput="updateBapField('nomor', this.value)" />
+        </div>
+        <div class="field-group">
+          <label>Tanggal Pemeriksaan</label>
+          <input type="date" id="bapTanggal" oninput="updateBapField('tanggal', this.value)" />
+        </div>
+        <div class="field-group">
+          <label>Tempat Pemeriksaan</label>
+          <input type="text" id="bapTempat" oninput="updateBapField('tempat', this.value)" />
+        </div>
+      </div>
+
+      <div class="field-group" style="margin-top: 10px;">
+        <label>Uraian Hasil Pemeriksaan & Rekomendasi Tindak Lanjut</label>
+        <textarea id="bapUraian" rows="2" oninput="updateBapField('uraian', this.value)"></textarea>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong style="font-size: 0.86rem;">Daftar Tim Pemeriksa & Tanda Tangan Layar</strong>
+          <button type="button" class="outline small" onclick="addPemeriksa()">+ Tambah Pemeriksa</button>
+        </div>
+        <div id="timPemeriksaList" class="tim-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Cetak 1: Rekap Laporan Monev -->
+  <div id="printMonev" class="print-area">
+    <div class="print-header">
+      <h2>LAPORAN MONITORING & EVALUASI (MONEV) PENGELOLAAN KEUANGAN APBDESA</h2>
+      <div class="print-meta" id="printMonevMeta"></div>
+    </div>
+
+    <div class="print-section">
+      <h3>A. Ringkasan Anggaran, Realisasi & Kelengkapan Berkas</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Nama Kegiatan</th>
+            <th>TA / Desa</th>
+            <th>Bidang</th>
+            <th>Sumber</th>
+            <th>Metode</th>
+            <th>Pagu</th>
+            <th>Realisasi</th>
+            <th>Serapan</th>
+            <th>Berkas</th>
+            <th>Temuan</th>
+          </tr>
+        </thead>
+        <tbody id="printRingkasanBody"></tbody>
+      </table>
+    </div>
+
+    <div class="print-section">
+      <h3>B. Rincian Catatan Temuan Evaluator per Kegiatan</h3>
+      <div id="printTemuanBody"></div>
+    </div>
+  </div>
+
+  <!-- Cetak 2: Berita Acara Pemeriksaan (BAP) -->
+  <div id="printBAP" class="print-area">
+    <div class="print-header">
+      <h2>BERITA ACARA PEMERIKSAAN (BAP)<br/>MONEV PENGELOLAAN KEUANGAN APBDESA</h2>
+      <div class="print-meta" id="printBapMeta"></div>
+    </div>
+
+    <div class="print-section">
+      <p class="print-text" id="printBapPembuka"></p>
+    </div>
+
+    <div class="print-section">
+      <h3>I. Rekapitulasi Pemeriksaan Kegiatan & Kelengkapan Berkas</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Kegiatan</th>
+            <th>Sumber & Metode</th>
+            <th>Pagu</th>
+            <th>Realisasi</th>
+            <th>Berkas</th>
+            <th>Catatan Temuan</th>
+          </tr>
+        </thead>
+        <tbody id="printBapTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="print-section">
+      <h3>II. Uraian Hasil Pemeriksaan & Rekomendasi</h3>
+      <p class="print-text" id="printBapUraian"></p>
+    </div>
+
+    <div class="print-section">
+      <h3>III. Lampiran Bukti Foto Output Kegiatan (Poin 5)</h3>
+      <div id="printBapPhotos"></div>
+    </div>
+
+    <div class="print-section">
+      <h3>IV. Tanda Tangan Tim Pemeriksa</h3>
+      <div class="ttd-grid" id="printBapTtd"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "monev_apbdesa_gas_v1";
+    const GAS_URL_KEY = "monev_apbdesa_gas_url_v1";
+
+    let gasUrl = localStorage.getItem(GAS_URL_KEY) || "";
+    let isBusy = false;
+
+    function setSyncStatus(msg, isError = false) {
+      const el = document.getElementById("syncStatus");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = isError ? "#b91c1c" : "#0f766e";
+    }
+
+    function setBusy(busy) {
+      isBusy = busy;
+      ["btnLoadSheets", "btnSaveSheets"].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = busy;
+      });
+    }
+
+    function updateGasUrl(val) {
+      gasUrl = (val || "").trim();
+      localStorage.setItem(GAS_URL_KEY, gasUrl);
+      if (!gasUrl) {
+        setSyncStatus("Mode lokal (browser)");
+      } else {
+        setSyncStatus("URL Apps Script tersimpan (siap sinkron)");
+      }
+    }
+
+    function getChecklistTemplate(metode) {
+      const umum = [
+        { id: "apbdes_rkp", group: "1. Perencanaan & Anggaran", label: "Kegiatan tercantum dalam APBDesa & RKP Desa berjalan" },
+        { id: "rab_dpa", group: "1. Perencanaan & Anggaran", label: "Tersedia DPA / RKA / RAB & RPD sesuai pagu" },
+        { id: "info_publik", group: "1. Perencanaan & Anggaran", label: "Publikasi / papan informasi APBDesa & kegiatan terpasang" },
+        { id: "sk_ppkd_tpk", group: "2. Kelembagaan", label: "SK PPKD dan SK Tim Pelaksana Kegiatan (TPK) tersedia" },
+        { id: "bku_spj", group: "4. Administrasi Keuangan & Pajak", label: "BKU, buku pembantu, SPP/SPJ & bukti transaksi lengkap" },
+        { id: "pajak", group: "4. Administrasi Keuangan & Pajak", label: "Bukti pungut/setor pajak (PPh/PPN) sesuai ketentuan" },
+        { id: "foto_bast_lpj", group: "5. Output, BAST & Pelaporan", label: "Foto progres/dokumentasi, verifikasi/BAST & LPJ kegiatan" }
+      ];
+
+      const khusus = metode === "Penyedia"
+        ? [
+            { id: "pbj_penyedia", group: "3. Teknis Pelaksanaan (Penyedia)", label: "Dokumen PBJ melalui penyedia sesuai ketentuan" },
+            { id: "kontrak_spk", group: "3. Teknis Pelaksanaan (Penyedia)", label: "Kontrak / SPK / surat pesanan & pemeriksaan mutu barang/pekerjaan" }
+          ]
+        : [
+            { id: "dok_swakelola", group: "3. Teknis Pelaksanaan (Swakelola)", label: "Dokumen persiapan/pelaksanaan swakelola & jadwal kerja TPK" },
+            { id: "material_hok", group: "3. Teknis Pelaksanaan (Swakelola)", label: "Catatan penggunaan bahan/material & HOK / tenaga kerja lokal" }
+          ];
+
+      return [...umum, ...khusus].map(item => ({ ...item, checked: false, temuan: "" }));
+    }
+
+    const defaultBap = {
+      desa: "Desa Batursari",
+      wilayah: "Kec. Sirampog, Kab. Brebes",
+      tahun: "2026",
+      nomor: "050/BAP-MONEV/XII/2026",
+      tanggal: "2026-12-21",
+      tempat: "Kantor Desa Batursari",
+      uraian: "Pemeriksaan dilakukan terhadap kesesuaian anggaran APBDesa, metode pelaksanaan (swakelola/penyedia), kelengkapan dokumen administrasi/SPJ, serta bukti fisik/output kegiatan. Temuan yang tercatat agar ditindaklanjuti sesuai jadwal perbaikan.",
+      pemeriksa: [
+        { nama: "Budi Santoso, S.Sos.", jabatan: "Ketua Tim Pemeriksa / Kasi Pemerintahan", ttd: "", ttdUrl: "" },
+        { nama: "Siti Aminah, S.E.", jabatan: "Anggota Pemeriksa Keuangan & Pajak", ttd: "", ttdUrl: "" },
+        { nama: "Rudi Hartono, S.T.", jabatan: "Anggota Pemeriksa Teknis / Fisik", ttd: "", ttdUrl: "" },
+        { nama: "Kepala Desa Setempat", jabatan: "Pihak yang Diperiksa (Mengetahui)", ttd: "", ttdUrl: "" }
+      ]
+    };
+
+    const defaultKegiatan = [
+      {
+        id: 1,
+        tahun: "2026",
+        desa: "Desa Batursari",
+        nama: "Pembangunan Jalan Usaha Tani",
+        bidang: "Pelaksanaan Pembangunan",
+        sumberDana: "DD",
+        metode: "Swakelola",
+        pagu: 250000000,
+        realisasi: 210000000,
+        checklist: getChecklistTemplate("Swakelola").map((c, idx) => ({
+          ...c,
+          checked: idx < 6,
+          temuan: c.id === "foto_bast_lpj" ? "Foto progres 100% dan BAST menunggu penandatanganan akhir." : ""
+        })),
+        buktiFoto: []
+      },
+      {
+        id: 2,
+        tahun: "2026",
+        desa: "Desa Batursari",
+        nama: "Pengadaan Komputer & Printer Kantor",
+        bidang: "Penyelenggaraan Pemerintahan",
+        sumberDana: "ADD",
+        metode: "Penyedia",
+        pagu: 65000000,
+        realisasi: 65000000,
+        checklist: getChecklistTemplate("Penyedia").map(c => ({ ...c, checked: true, temuan: "" })),
+        buktiFoto: []
+      },
+      {
+        id: 3,
+        tahun: "2026",
+        desa: "Desa Buniwah",
+        nama: "Rehabilitasi Saluran Irigasi Desa",
+        bidang: "Pelaksanaan Pembangunan",
+        sumberDana: "DD",
+        metode: "Swakelola",
+        pagu: 180000000,
+        realisasi: 95000000,
+        checklist: getChecklistTemplate("Swakelola").map((c, idx) => ({
+          ...c,
+          checked: idx < 4,
+          temuan: c.id === "material_hok" ? "Rekap HOK tenaga kerja lokal minggu ke-3 belum dilampirkan." : ""
+        })),
+        buktiFoto: []
+      },
+      {
+        id: 4,
+        tahun: "2025",
+        desa: "Desa Batursari",
+        nama: "Pelatihan UMKM & Pemasaran Digital",
+        bidang: "Pemberdayaan Masyarakat",
+        sumberDana: "PADes",
+        metode: "Swakelola",
+        pagu: 90000000,
+        realisasi: 82000000,
+        checklist: getChecklistTemplate("Swakelola").map(c => ({ ...c, checked: true, temuan: "" })),
+        buktiFoto: []
+      }
+    ];
+
+    let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      kegiatan: structuredClone(defaultKegiatan),
+      bap: structuredClone(defaultBap)
+    };
+    if (!appState.bap) appState.bap = structuredClone(defaultBap);
+    if (!Array.isArray(appState.bap.pemeriksa)) appState.bap.pemeriksa = structuredClone(defaultBap.pemeriksa);
+
+    let selectedId = null;
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn("Penyimpanan lokal penuh, menyederhanakan cache foto besar:", err);
+        const lightweight = buildSheetPayloadState();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweight));
+        } catch (e2) {
+          setSyncStatus("Peringatan: localStorage penuh", true);
+        }
+      }
+    }
+
+    // State khusus untuk disimpan ke Google Sheets agar sel tidak penuh oleh base64 besar
+    function buildSheetPayloadState() {
+      const cleanKegiatan = (appState.kegiatan || []).map(k => ({
+        ...k,
+        buktiFoto: (k.buktiFoto || []).map(f => ({
+          id: f.id,
+          nama: f.nama,
+          driveId: f.driveId || "",
+          url: f.url || "",
+          viewUrl: f.viewUrl || "",
+          // Simpan dataUrl hanya jika belum terupload ke Drive
+          dataUrl: (f.url || f.viewUrl) ? "" : (f.dataUrl || "")
+        }))
+      }));
+
+      const cleanPemeriksa = (appState.bap.pemeriksa || []).map(p => ({
+        nama: p.nama || "",
+        jabatan: p.jabatan || "",
+        ttdDriveId: p.ttdDriveId || "",
+        ttdUrl: p.ttdUrl || "",
+        ttdViewUrl: p.ttdViewUrl || "",
+        ttd: (p.ttdUrl || p.ttdViewUrl) ? "" : (p.ttd || "")
+      }));
+
+      return {
+        kegiatan: cleanKegiatan,
+        bap: {
+          ...appState.bap,
+          pemeriksa: cleanPemeriksa
+        }
+      };
+    }
+
+    async function uploadImageToDrive(base64Data, fileName, folderType = "foto", prefix = "MONEV") {
+      if (!gasUrl || !gasUrl.startsWith("http")) return null;
+      const res = await fetch(gasUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "uploadImage",
+          base64Data,
+          fileName,
+          folderType,
+          prefix
+        })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Gagal upload gambar ke Google Drive");
+      return data.file;
+    }
+
+    async function saveToSheets() {
+      if (!gasUrl || !gasUrl.startsWith("http")) {
+        alert("Masukkan Web App URL Google Apps Script terlebih dahulu.");
+        return;
+      }
+      if (isBusy) return;
+      setBusy(true);
+      setSyncStatus("Mengunggah lampiran & menyimpan ke Google Sheets...");
+
+      try {
+        // Upload TTD pemeriksa yang masih berupa base64 ke Google Drive
+        for (let i = 0; i < appState.bap.pemeriksa.length; i++) {
+          const p = appState.bap.pemeriksa[i];
+          if (p.ttd && p.ttd.startsWith("data:image/") && !p.ttdUrl) {
+            const uploaded = await uploadImageToDrive(
+              p.ttd,
+              `ttd_${p.nama || "pemeriksa"}_${i + 1}.png`,
+              "ttd",
+              "TTD_BAP"
+            );
+            if (uploaded) {
+              p.ttdDriveId = uploaded.id || "";
+              p.ttdUrl = uploaded.url || "";
+              p.ttdViewUrl = uploaded.viewUrl || "";
+            }
+          }
+        }
+
+        const payloadState = buildSheetPayloadState();
+        const res = await fetch(gasUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "saveState",
+            state: payloadState
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "Gagal menyimpan ke Sheets");
+
+        saveLocalState();
+        renderBapForm();
+        setSyncStatus(`Tersimpan ke Sheets (${new Date().toLocaleTimeString("id-ID")})`);
+      } catch (err) {
+        setSyncStatus("Gagal simpan: " + err.message, true);
+        alert("Gagal menyimpan ke Google Sheets: " + err.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function loadFromSheets() {
+      if (!gasUrl || !gasUrl.startsWith("http")) {
+        alert("Masukkan Web App URL Google Apps Script terlebih dahulu.");
+        return;
+      }
+      if (isBusy) return;
+      setBusy(true);
+      setSyncStatus("Memuat data dari Google Sheets...");
+
+      try {
+        const res = await fetch(`${gasUrl}?action=loadState`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "Gagal memuat data");
+
+        if (data.state && Array.isArray(data.state.kegiatan)) {
+          appState = {
+            kegiatan: data.state.kegiatan,
+            bap: {
+              ...structuredClone(defaultBap),
+              ...(data.state.bap || {}),
+              pemeriksa: Array.isArray(data.state.bap?.pemeriksa)
+                ? data.state.bap.pemeriksa
+                : structuredClone(defaultBap.pemeriksa)
+            }
+          };
+          saveLocalState();
+          renderAll();
+          setSyncStatus(`Data dimuat dari Sheets (${new Date().toLocaleTimeString("id-ID")})`);
+        } else {
+          setSyncStatus("Sheet masih kosong, belum ada data tersimpan");
+        }
+      } catch (err) {
+        setSyncStatus("Gagal muat: " + err.message, true);
+        alert("Gagal memuat dari Google Sheets: " + err.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function ensureDesaFilterOptions() {
+      const selectDesa = document.getElementById("filterDesa");
+      const currentVal = selectDesa.value || "Desa Batursari";
+      const baseDesa = ["Desa Batursari", "Desa Buniwah", "Desa Benda"];
+      const fromData = appState.kegiatan.map(k => (k.desa || "").trim()).filter(Boolean);
+      const uniqueDesa = Array.from(new Set([...baseDesa, ...fromData]));
+
+      selectDesa.innerHTML = `<option value="ALL">Semua Desa</option>`;
+      uniqueDesa.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = d;
+        selectDesa.appendChild(opt);
+      });
+
+      if (Array.from(selectDesa.options).some(o => o.value === currentVal)) {
+        selectDesa.value = currentVal;
+      } else {
+        selectDesa.value = "ALL";
+      }
+    }
+
+    function resetDemo() {
+      appState = {
+        kegiatan: structuredClone(defaultKegiatan),
+        bap: structuredClone(defaultBap)
+      };
+      document.getElementById("filterTahun").value = "2026";
+      ensureDesaFilterOptions();
+      document.getElementById("filterDesa").value = "Desa Batursari";
+      document.getElementById("filterMetode").value = "ALL";
+      document.getElementById("filterStatus").value = "ALL";
+      saveLocalState();
+      renderAll();
+    }
+
+    const formatRp = (num) => "Rp " + Number(num).toLocaleString("id-ID");
+
+    function getSerapanStatus(persen) {
+      if (persen >= 75) return { label: "Optimal", cls: "ok" };
+      if (persen >= 40) return { label: "Perlu Pantauan", cls: "warn" };
+      return { label: "Serapan Rendah", cls: "low" };
+    }
+
+    function getBerkasStats(item) {
+      const total = item.checklist.length;
+      const done = item.checklist.filter(x => x.checked).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const temuanCount = item.checklist.filter(x => (x.temuan || "").trim().length > 0).length;
+      const fotoCount = (item.buktiFoto || []).length;
+      return { done, total, pct, temuanCount, fotoCount };
+    }
+
+    function getFilteredKegiatan() {
+      const fTahun = document.getElementById("filterTahun").value;
+      const fDesa = document.getElementById("filterDesa").value;
+      const fMetode = document.getElementById("filterMetode").value;
+      const fStatus = document.getElementById("filterStatus").value;
+
+      return appState.kegiatan.filter((item) => {
+        const persen = item.pagu > 0 ? ((item.realisasi / item.pagu) * 100).toFixed(1) : 0;
+        const st = getSerapanStatus(parseFloat(persen));
+
+        if (fTahun !== "ALL" && String(item.tahun || "") !== fTahun) return false;
+        if (fDesa !== "ALL" && (item.desa || "") !== fDesa) return false;
+        if (fMetode !== "ALL" && item.metode !== fMetode) return false;
+        if (fStatus !== "ALL" && st.label !== fStatus) return false;
+        return true;
+      });
+    }
+
+    function onScopeFilterChange() {
+      const fTahun = document.getElementById("filterTahun").value;
+      const fDesa = document.getElementById("filterDesa").value;
+
+      if (fTahun !== "ALL") {
+        document.getElementById("formTahun").value = fTahun;
+        appState.bap.tahun = fTahun;
+      }
+      if (fDesa !== "ALL") {
+        document.getElementById("formDesa").value = fDesa;
+        appState.bap.desa = fDesa;
+        appState.bap.tempat = `Kantor ${fDesa}`;
+      }
+      saveLocalState();
+      renderBapForm();
+      renderFilteredViews();
+    }
+
+    let chartInstance;
+    function renderChart(items) {
+      const ctx = document.getElementById("monevChart").getContext("2d");
+      const labels = items.map(d => d.nama.slice(0, 18) + (d.nama.length > 18 ? "…" : ""));
+      const paguArr = items.map(d => d.pagu);
+      const realArr = items.map(d => d.realisasi);
+
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Pagu", data: paguArr, backgroundColor: "#cbd5e1" },
+            { label: "Realisasi", data: realArr, backgroundColor: "#0f766e" }
+          ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    function renderSummary(items) {
+      const totalPagu = items.reduce((acc, d) => acc + d.pagu, 0);
+      const totalReal = items.reduce((acc, d) => acc + d.realisasi, 0);
+      const avgBerkas = items.length > 0
+        ? Math.round(items.reduce((acc, d) => acc + getBerkasStats(d).pct, 0) / items.length)
+        : 0;
+      const totalTemuan = items.reduce((acc, d) => acc + getBerkasStats(d).temuanCount, 0);
+
+      document.getElementById("totalPagu").textContent = formatRp(totalPagu);
+      document.getElementById("totalRealisasi").textContent = formatRp(totalReal);
+      document.getElementById("avgBerkas").textContent = avgBerkas + "%";
+      document.getElementById("totalTemuan").textContent = totalTemuan;
+    }
+
+    function renderTable(items) {
+      const tbody = document.getElementById("tabelBody");
+      tbody.innerHTML = "";
+
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted); padding:16px;">Tidak ada kegiatan yang cocok dengan filter Tahun Anggaran / Desa / status.</td></tr>`;
+        return;
+      }
+
+      items.forEach((item) => {
+        const persen = item.pagu > 0 ? ((item.realisasi / item.pagu) * 100).toFixed(1) : 0;
+        const st = getSerapanStatus(parseFloat(persen));
+        const stats = getBerkasStats(item);
+
+        const tr = document.createElement("tr");
+        if (item.id === selectedId) tr.style.background = "#f0fdfa";
+        tr.innerHTML = `
+          <td><strong>${item.nama}</strong></td>
+          <td><span class="pill">TA ${item.tahun || "-"}</span><br/><span style="font-size:0.78rem; color:var(--muted)">${item.desa || "-"}</span></td>
+          <td>${item.bidang}</td>
+          <td><span class="pill">${item.sumberDana}</span></td>
+          <td><span class="pill">${item.metode}</span></td>
+          <td>${formatRp(item.realisasi)} <span style="color:var(--muted)">/ ${formatRp(item.pagu)}</span></td>
+          <td><span class="badge ${st.cls}">${persen}% (${st.label})</span></td>
+          <td><strong>${stats.pct}%</strong> <span style="color:var(--muted)">(${stats.done}/${stats.total})</span></td>
+          <td><span class="pill ${stats.temuanCount > 0 ? "pill-warn" : ""}">${stats.temuanCount} catatan</span></td>
+          <td><span class="pill">${stats.fotoCount} foto</span></td>
+          <td><button class="small" onclick="selectKegiatan(${item.id})">Cek Berkas</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function selectKegiatan(id) {
+      selectedId = id;
+      renderFilteredViews();
+    }
+
+    function getPhotoImgSrc(foto) {
+      return foto.dataUrl || foto.viewUrl || "";
+    }
+
+    function renderChecklist(items) {
+      if (!items.some(d => d.id === selectedId)) {
+        selectedId = items[0]?.id ?? null;
+      }
+
+      const item = items.find(d => d.id === selectedId) || null;
+      const container = document.getElementById("checklistContainer");
+      const titleEl = document.getElementById("selectedTitle");
+      const scoreEl = document.getElementById("selectedScore");
+
+      if (!item) {
+        titleEl.textContent = "Tidak ada kegiatan pada filter saat ini";
+        scoreEl.textContent = "0 / 0 berkas (0%)";
+        container.innerHTML = "";
+        return;
+      }
+
+      if (!Array.isArray(item.buktiFoto)) item.buktiFoto = [];
+
+      const stats = getBerkasStats(item);
+      titleEl.textContent = `${item.nama} [TA ${item.tahun || "-"} • ${item.desa || "-"} • ${item.metode} - ${item.sumberDana}]`;
+      scoreEl.textContent = `${stats.done} / ${stats.total} berkas (${stats.pct}%) • ${stats.temuanCount} temuan • ${stats.fotoCount} foto`;
+
+      const groups = {};
+      item.checklist.forEach(c => {
+        if (!groups[c.group]) groups[c.group] = [];
+        groups[c.group].push(c);
+      });
+
+      container.innerHTML = "";
+      Object.entries(groups).forEach(([groupName, gItems]) => {
+        const box = document.createElement("div");
+        box.className = "chk-group";
+        box.innerHTML = `<div class="chk-group-title">${groupName}</div>`;
+
+        gItems.forEach(c => {
+          const entry = document.createElement("div");
+          entry.className = "chk-entry";
+
+          const label = document.createElement("label");
+          label.className = "chk-item";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = !!c.checked;
+          cb.addEventListener("change", () => toggleChecklist(item.id, c.id));
+
+          const span = document.createElement("span");
+          span.textContent = c.label;
+          label.appendChild(cb);
+          label.appendChild(span);
+
+          const inputTemuan = document.createElement("input");
+          inputTemuan.type = "text";
+          inputTemuan.className = "temuan-input";
+          inputTemuan.placeholder = "Catatan temuan evaluator untuk item ini...";
+          inputTemuan.value = c.temuan || "";
+          inputTemuan.addEventListener("input", (e) => updateTemuan(item.id, c.id, e.target.value));
+
+          entry.appendChild(label);
+          entry.appendChild(inputTemuan);
+          box.appendChild(entry);
+        });
+
+        if (groupName.startsWith("5.")) {
+          const photoBox = document.createElement("div");
+          photoBox.className = "photo-box";
+
+          const photoLabel = document.createElement("div");
+          photoLabel.style.fontSize = "0.8rem";
+          photoLabel.style.fontWeight = "700";
+          photoLabel.textContent = "Bukti Foto Output / Dokumentasi (Galeri -> Drive)";
+          photoBox.appendChild(photoLabel);
+
+          const fileInput = document.createElement("input");
+          fileInput.type = "file";
+          fileInput.accept = "image/*";
+          fileInput.multiple = true;
+          fileInput.style.marginTop = "6px";
+          fileInput.style.width = "100%";
+          fileInput.addEventListener("change", (e) => handlePhotoUpload(item.id, e.target.files));
+          photoBox.appendChild(fileInput);
+
+          if (item.buktiFoto.length > 0) {
+            const grid = document.createElement("div");
+            grid.className = "photo-grid";
+
+            item.buktiFoto.forEach((foto) => {
+              const pCard = document.createElement("div");
+              pCard.className = "photo-card";
+
+              const imgSrc = getPhotoImgSrc(foto);
+              if (imgSrc) {
+                const img = document.createElement("img");
+                img.src = imgSrc;
+                img.alt = foto.nama || "Bukti foto";
+                pCard.appendChild(img);
+              }
+
+              const cap = document.createElement("div");
+              cap.className = "photo-caption";
+              cap.textContent = foto.nama || "Foto bukti";
+              pCard.appendChild(cap);
+
+              if (foto.url) {
+                const a = document.createElement("a");
+                a.href = foto.url;
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                a.className = "photo-link";
+                a.textContent = "Buka di Drive";
+                pCard.appendChild(a);
+              }
+
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.className = "danger small";
+              delBtn.style.marginTop = "5px";
+              delBtn.style.width = "100%";
+              delBtn.textContent = "Hapus";
+              delBtn.addEventListener("click", () => deletePhoto(item.id, foto.id));
+
+              pCard.appendChild(delBtn);
+              grid.appendChild(pCard);
+            });
+
+            photoBox.appendChild(grid);
+          }
+
+          box.appendChild(photoBox);
+        }
+
+        container.appendChild(box);
+      });
+    }
+
+    function handlePhotoUpload(kegiatanId, fileList) {
+      const item = appState.kegiatan.find(d => d.id === kegiatanId);
+      if (!item || !fileList || fileList.length === 0) return;
+      if (!Array.isArray(item.buktiFoto)) item.buktiFoto = [];
+
+      Array.from(fileList).forEach((file) => {
+        if (!file.type.startsWith("image/")) return;
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          const dataUrl = ev.target.result;
+          const photoObj = {
+            id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+            nama: file.name,
+            dataUrl,
+            driveId: "",
+            url: "",
+            viewUrl: ""
+          };
+
+          item.buktiFoto.push(photoObj);
+          saveLocalState();
+          renderFilteredViews();
+
+          if (gasUrl && gasUrl.startsWith("http")) {
+            setSyncStatus(`Mengunggah ${file.name} ke Google Drive...`);
+            try {
+              const uploaded = await uploadImageToDrive(dataUrl, file.name, "foto", `KEG_${kegiatanId}`);
+              if (uploaded) {
+                photoObj.driveId = uploaded.id || "";
+                photoObj.url = uploaded.url || "";
+                photoObj.viewUrl = uploaded.viewUrl || "";
+                saveLocalState();
+                renderFilteredViews();
+                setSyncStatus(`Foto ${file.name} tersimpan di Google Drive`);
+              }
+            } catch (err) {
+              setSyncStatus("Upload foto gagal: " + err.message, true);
+            }
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function deletePhoto(kegiatanId, fotoId) {
+      const item = appState.kegiatan.find(d => d.id === kegiatanId);
+      if (!item || !Array.isArray(item.buktiFoto)) return;
+      item.buktiFoto = item.buktiFoto.filter(f => f.id !== fotoId);
+      saveLocalState();
+      renderFilteredViews();
+    }
+
+    function toggleChecklist(kegiatanId, chkId) {
+      const item = appState.kegiatan.find(d => d.id === kegiatanId);
+      if (!item) return;
+      const target = item.checklist.find(c => c.id === chkId);
+      if (!target) return;
+      target.checked = !target.checked;
+      saveLocalState();
+      renderFilteredViews();
+    }
+
+    function updateTemuan(kegiatanId, chkId, value) {
+      const item = appState.kegiatan.find(d => d.id === kegiatanId);
+      if (!item) return;
+      const target = item.checklist.find(c => c.id === chkId);
+      if (!target) return;
+      target.temuan = value;
+      saveLocalState();
+      const items = getFilteredKegiatan();
+      renderSummary(items);
+      renderTable(items);
+    }
+
+    function getPemeriksaTtdSrc(p) {
+      return p.ttd || p.ttdViewUrl || "";
+    }
+
+    function attachSignaturePad(canvas, idx) {
+      const ctx = canvas.getContext("2d");
+      let drawing = false;
+      let lastPt = null;
+
+      function syncSize() {
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(200, Math.round(rect.width));
+        const h = 110;
+        if (canvas.width !== w || canvas.height !== h) {
+          const prev = getPemeriksaTtdSrc(appState.bap.pemeriksa[idx] || {});
+          canvas.width = w;
+          canvas.height = h;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = "#0f172a";
+          if (prev) {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            img.src = prev;
+          }
+        } else {
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = "#0f172a";
+        }
+      }
+
+      function getPos(e) {
+        const r = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / (r.width || 1);
+        const scaleY = canvas.height / (r.height || 1);
+        return {
+          x: (e.clientX - r.left) * scaleX,
+          y: (e.clientY - r.top) * scaleY
+        };
+      }
+
+      syncSize();
+      window.addEventListener("resize", syncSize);
+
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        syncSize();
+        drawing = true;
+        lastPt = getPos(e);
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drawing) return;
+        const pt = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(lastPt.x, lastPt.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        lastPt = pt;
+      });
+
+      function stopDraw(e) {
+        if (!drawing) return;
+        drawing = false;
+        lastPt = null;
+        if (e && canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+        const p = appState.bap.pemeriksa[idx];
+        p.ttd = canvas.toDataURL("image/png");
+        p.ttdUrl = "";
+        p.ttdViewUrl = "";
+        p.ttdDriveId = "";
+        saveLocalState();
+      }
+
+      canvas.addEventListener("pointerup", stopDraw);
+      canvas.addEventListener("pointercancel", stopDraw);
+    }
+
+    function clearPemeriksaTtd(idx) {
+      if (!appState.bap.pemeriksa[idx]) return;
+      appState.bap.pemeriksa[idx].ttd = "";
+      appState.bap.pemeriksa[idx].ttdUrl = "";
+      appState.bap.pemeriksa[idx].ttdViewUrl = "";
+      appState.bap.pemeriksa[idx].ttdDriveId = "";
+      saveLocalState();
+      renderBapForm();
+    }
+
+    function renderBapForm() {
+      const b = appState.bap;
+      document.getElementById("bapDesa").value = b.desa || "";
+      document.getElementById("bapWilayah").value = b.wilayah || "";
+      document.getElementById("bapTahun").value = b.tahun || "";
+      document.getElementById("bapNomor").value = b.nomor || "";
+      document.getElementById("bapTanggal").value = b.tanggal || "";
+      document.getElementById("bapTempat").value = b.tempat || "";
+      document.getElementById("bapUraian").value = b.uraian || "";
+
+      const listEl = document.getElementById("timPemeriksaList");
+      listEl.innerHTML = "";
+
+      b.pemeriksa.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = "tim-card";
+
+        const inputs = document.createElement("div");
+        inputs.className = "tim-inputs";
+
+        const namaInp = document.createElement("input");
+        namaInp.type = "text";
+        namaInp.placeholder = "Nama lengkap & gelar";
+        namaInp.value = p.nama || "";
+        namaInp.addEventListener("input", (e) => {
+          appState.bap.pemeriksa[idx].nama = e.target.value;
+          saveLocalState();
+        });
+
+        const jabInp = document.createElement("input");
+        jabInp.type = "text";
+        jabInp.placeholder = "Jabatan / peran pemeriksa";
+        jabInp.value = p.jabatan || "";
+        jabInp.addEventListener("input", (e) => {
+          appState.bap.pemeriksa[idx].jabatan = e.target.value;
+          saveLocalState();
+        });
+
+        inputs.appendChild(namaInp);
+        inputs.appendChild(jabInp);
+
+        const padWrap = document.createElement("div");
+        padWrap.className = "sig-pad-wrap";
+
+        const padHdr = document.createElement("div");
+        padHdr.className = "sig-pad-header";
+
+        const padTitle = document.createElement("span");
+        padTitle.textContent = "Tanda tangan di layar:";
+
+        const actBtns = document.createElement("div");
+        actBtns.style.display = "flex";
+        actBtns.style.gap = "6px";
+
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.className = "outline small";
+        clearBtn.textContent = "Hapus TTD";
+        clearBtn.addEventListener("click", () => clearPemeriksaTtd(idx));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "outline small";
+        delBtn.textContent = "Hapus Orang";
+        delBtn.addEventListener("click", () => {
+          appState.bap.pemeriksa.splice(idx, 1);
+          saveLocalState();
+          renderBapForm();
+        });
+
+        actBtns.appendChild(clearBtn);
+        actBtns.appendChild(delBtn);
+        padHdr.appendChild(padTitle);
+        padHdr.appendChild(actBtns);
+
+        const canvas = document.createElement("canvas");
+        canvas.className = "sig-canvas";
+
+        padWrap.appendChild(padHdr);
+        padWrap.appendChild(canvas);
+
+        card.appendChild(inputs);
+        card.appendChild(padWrap);
+        listEl.appendChild(card);
+
+        attachSignaturePad(canvas, idx);
+      });
+    }
+
+    function updateBapField(field, value) {
+      appState.bap[field] = value;
+      saveLocalState();
+    }
+
+    function addPemeriksa() {
+      appState.bap.pemeriksa.push({ nama: "", jabatan: "Anggota Tim Pemeriksa", ttd: "", ttdUrl: "", ttdViewUrl: "", ttdDriveId: "" });
+      saveLocalState();
+      renderBapForm();
+    }
+
+    function setActivePrint(targetId) {
+      document.querySelectorAll(".print-area").forEach(el => el.classList.remove("active-print"));
+      const target = document.getElementById(targetId);
+      if (target) target.classList.add("active-print");
+    }
+
+    function openPrintMonev() {
+      const items = getFilteredKegiatan();
+      const fTahun = document.getElementById("filterTahun").value;
+      const fDesa = document.getElementById("filterDesa").value;
+      const nowStr = new Date().toLocaleString("id-ID", { dateStyle: "full", timeStyle: "short" });
+
+      const labelTahun = fTahun === "ALL" ? "Semua TA" : `TA ${fTahun}`;
+      const labelDesa = fDesa === "ALL" ? "Semua Desa" : fDesa;
+
+      document.getElementById("printMonevMeta").textContent =
+        `${labelDesa} (${appState.bap.wilayah}) • ${labelTahun} • Dicetak: ${nowStr}`;
+
+      const ringkasanBody = document.getElementById("printRingkasanBody");
+      ringkasanBody.innerHTML = "";
+
+      items.forEach((item, idx) => {
+        const persen = item.pagu > 0 ? ((item.realisasi / item.pagu) * 100).toFixed(1) : 0;
+        const stats = getBerkasStats(item);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${item.nama}</td>
+          <td>TA ${item.tahun || "-"} / ${item.desa || "-"}</td>
+          <td>${item.bidang}</td>
+          <td>${item.sumberDana}</td>
+          <td>${item.metode}</td>
+          <td>${formatRp(item.pagu)}</td>
+          <td>${formatRp(item.realisasi)}</td>
+          <td>${persen}%</td>
+          <td>${stats.pct}% (${stats.done}/${stats.total})</td>
+          <td>${stats.temuanCount}</td>
+        `;
+        ringkasanBody.appendChild(tr);
+      });
+
+      const temuanBody = document.getElementById("printTemuanBody");
+      temuanBody.innerHTML = "";
+
+      items.forEach((item) => {
+        const temuanItems = item.checklist.filter(c => (c.temuan || "").trim().length > 0);
+        const block = document.createElement("div");
+        block.style.marginBottom = "10px";
+
+        const heading = document.createElement("strong");
+        heading.textContent = `${item.nama} [TA ${item.tahun || "-"} • ${item.desa || "-"} • ${item.metode} • ${item.sumberDana}]`;
+        block.appendChild(heading);
+
+        if (temuanItems.length === 0) {
+          const p = document.createElement("div");
+          p.style.fontSize = "0.78rem";
+          p.style.color = "#4b5563";
+          p.textContent = "Tidak ada catatan temuan evaluator.";
+          block.appendChild(p);
+        } else {
+          const ul = document.createElement("ul");
+          ul.className = "temuan-list";
+          temuanItems.forEach(t => {
+            const li = document.createElement("li");
+            li.textContent = `[${t.checked ? "Lengkap" : "Belum Lengkap"}] ${t.label} — Temuan: ${t.temuan.trim()}`;
+            ul.appendChild(li);
+          });
+          block.appendChild(ul);
+        }
+
+        temuanBody.appendChild(block);
+      });
+
+      setActivePrint("printMonev");
+      window.print();
+    }
+
+    function openPrintBAP() {
+      const b = appState.bap;
+      const items = getFilteredKegiatan();
+      const fTahun = document.getElementById("filterTahun").value;
+      const fDesa = document.getElementById("filterDesa").value;
+
+      const tahunAktif = fTahun !== "ALL" ? fTahun : (b.tahun || "-");
+      const desaAktif = fDesa !== "ALL" ? fDesa : (b.desa || "-");
+
+      const tglFormatted = b.tanggal
+        ? new Date(b.tanggal + "T00:00:00").toLocaleDateString("id-ID", { dateStyle: "full" })
+        : "-";
+
+      document.getElementById("printBapMeta").textContent =
+        `Nomor: ${b.nomor || "-"} | Tanggal: ${tglFormatted} | Tempat: ${b.tempat || "-"}`;
+
+      document.getElementById("printBapPembuka").textContent =
+        `Pada hari ini, ${tglFormatted}, bertempat di ${b.tempat || "-"}, Tim Pemeriksa Monev Pengelolaan Keuangan APBDesa Tahun Anggaran ${tahunAktif} telah melaksanakan pemeriksaan atas pelaksanaan kegiatan dan kelengkapan dokumen/bukti dukung di ${desaAktif}, ${b.wilayah || "-"}, dengan hasil sebagai berikut:`;
+
+      const bapTableBody = document.getElementById("printBapTableBody");
+      bapTableBody.innerHTML = "";
+
+      items.forEach((item, idx) => {
+        const stats = getBerkasStats(item);
+        const temuanTexts = item.checklist
+          .filter(c => (c.temuan || "").trim().length > 0)
+          .map(c => `${c.label}: ${c.temuan.trim()}`);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td><strong>${item.nama}</strong><br/><span style="color:#4b5563">TA ${item.tahun || "-"} • ${item.desa || "-"} • ${item.bidang}</span></td>
+          <td>${item.sumberDana} / ${item.metode}</td>
+          <td>${formatRp(item.pagu)}</td>
+          <td>${formatRp(item.realisasi)}</td>
+          <td>${stats.pct}% (${stats.done}/${stats.total})</td>
+          <td>${temuanTexts.length > 0 ? temuanTexts.join("; ") : "Nihil / Sesuai"}</td>
+        `;
+        bapTableBody.appendChild(tr);
+      });
+
+      document.getElementById("printBapUraian").textContent = b.uraian || "-";
+
+      const photosContainer = document.getElementById("printBapPhotos");
+      photosContainer.innerHTML = "";
+
+      const allPhotos = [];
+      items.forEach((item) => {
+        (item.buktiFoto || []).forEach((f) => {
+          allPhotos.push({ kegiatan: `${item.nama} (${item.desa || "-"})`, ...f });
+        });
+      });
+
+      if (allPhotos.length === 0) {
+        const p = document.createElement("p");
+        p.className = "print-text";
+        p.textContent = "Tidak ada foto bukti output yang dilampirkan.";
+        photosContainer.appendChild(p);
+      } else {
+        const grid = document.createElement("div");
+        grid.className = "print-photos";
+        allPhotos.forEach((ph) => {
+          const card = document.createElement("div");
+          card.className = "print-photo-item";
+          const src = getPhotoImgSrc(ph);
+          const imgHtml = src ? `<img src="${src}" alt="${ph.nama || "Bukti foto"}" />` : "";
+          card.innerHTML = `
+            ${imgHtml}
+            <div><strong>${ph.kegiatan}</strong></div>
+            <div>${ph.nama || "Foto bukti"}${ph.url ? " (Drive)" : ""}</div>
+          `;
+          grid.appendChild(card);
+        });
+        photosContainer.appendChild(grid);
+      }
+
+      const ttdGrid = document.getElementById("printBapTtd");
+      ttdGrid.innerHTML = "";
+
+      b.pemeriksa.forEach((p) => {
+        const box = document.createElement("div");
+        box.className = "ttd-box";
+
+        const roleDiv = document.createElement("div");
+        roleDiv.textContent = p.jabatan || "Tim Pemeriksa";
+
+        const spaceDiv = document.createElement("div");
+        spaceDiv.className = "ttd-space";
+        const ttdSrc = getPemeriksaTtdSrc(p);
+        if (ttdSrc) {
+          const sigImg = document.createElement("img");
+          sigImg.src = ttdSrc;
+          sigImg.alt = `Tanda tangan ${p.nama || "pemeriksa"}`;
+          spaceDiv.appendChild(sigImg);
+        }
+
+        const nameDiv = document.createElement("div");
+        nameDiv.className = "ttd-nama";
+        nameDiv.textContent = p.nama || "( ................................. )";
+
+        box.appendChild(roleDiv);
+        box.appendChild(spaceDiv);
+        box.appendChild(nameDiv);
+        ttdGrid.appendChild(box);
+      });
+
+      setActivePrint("printBAP");
+      window.print();
+    }
+
+    document.getElementById("addForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nama = document.getElementById("namaKegiatan").value.trim();
+      const tahun = document.getElementById("formTahun").value;
+      const desa = document.getElementById("formDesa").value.trim() || "Desa Batursari";
+      const bidang = document.getElementById("bidang").value;
+      const sumberDana = document.getElementById("sumberDana").value;
+      const metode = document.getElementById("metode").value;
+      const pagu = Number(document.getElementById("pagu").value);
+      const realisasi = Number(document.getElementById("realisasi").value);
+      if (!nama || pagu <= 0) return;
+
+      const baru = {
+        id: Date.now(),
+        tahun,
+        desa,
+        nama,
+        bidang,
+        sumberDana,
+        metode,
+        pagu,
+        realisasi,
+        checklist: getChecklistTemplate(metode),
+        buktiFoto: []
+      };
+
+      appState.kegiatan.push(baru);
+      selectedId = baru.id;
+      ensureDesaFilterOptions();
+      saveLocalState();
+      document.getElementById("namaKegiatan").value = "";
+      document.getElementById("pagu").value = "";
+      document.getElementById("realisasi").value = "";
+      renderFilteredViews();
+    });
+
+    function renderFilteredViews() {
+      const items = getFilteredKegiatan();
+      renderSummary(items);
+      renderChart(items);
+      renderTable(items);
+      renderChecklist(items);
+    }
+
+    function renderAll() {
+      document.getElementById("gasUrlInput").value = 'https://script.google.com/macros/s/AKfycbz5xrukCQixrXnh4eUPJSgnxY9t907iL4G9fCkJmh3AwgigABTbC6tye9bU_zzgSWrNRw/exec';
+      updateGasUrl(gasUrl);
+      ensureDesaFilterOptions();
+      renderFilteredViews();
+      renderBapForm();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
