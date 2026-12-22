@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monev APBDesa - Sinkron Google Sheets & Drive</title>
+  <title>Monev APBDesa - Kecamatan Sirampog</title>
   <link rel="icon" type="image/svg+xml" href="https://kaligiri-maju.com/favicon.png">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -17,6 +17,106 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+
+    /* ===== LAYAR AKSES PIN ===== */
+    body.locked { overflow: hidden; }
+    body.locked .container { display: none; }
+
+    .pin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(135deg, #0f172a 0%, #0f766e 50%, #1e293b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .pin-overlay.hidden { display: none; }
+
+    .pin-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 390px;
+      border-radius: 18px;
+      padding: 32px 26px;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      animation: pinFadeIn 0.35s ease-out;
+    }
+    @keyframes pinFadeIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pin-card.shake {
+      animation: pinShake 0.35s ease-in-out;
+    }
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+    .pin-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      background: #f0fdfa;
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      margin: 0 auto 16px;
+      border: 1px solid #ccfbf1;
+    }
+    .pin-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+      color: #0f172a;
+    }
+    .pin-card p {
+      margin: 0 0 20px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .pin-input {
+      width: 100%;
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 8px;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .pin-input:focus {
+      border-color: var(--primary);
+    }
+    .pin-error {
+      min-height: 20px;
+      font-size: 0.82rem;
+      color: #b91c1c;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .pin-btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 0.95rem;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pin-btn:hover { opacity: 0.92; }
+
+    /* ===== STYLE UTAMA ===== */
     .container { max-width: 1280px; margin: 0 auto; }
     header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
     h1 { margin: 0; font-size: 1.45rem; }
@@ -80,7 +180,7 @@
     .print-area { display: none; }
     @media print {
       body { background: #fff; padding: 0; color: #000; }
-      .no-print { display: none !important; }
+      .no-print, .pin-overlay { display: none !important; }
       .print-area.active-print { display: block; }
       .print-header { border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 14px; text-align: center; }
       .print-header h2 { margin: 0; font-size: 1.18rem; letter-spacing: 0.3px; }
@@ -103,7 +203,32 @@
     }
   </style>
 </head>
-<body>
+<body class="locked">
+
+  <!-- LAYAR KUNCI PIN -->
+  <div id="pinOverlay" class="pin-overlay no-print">
+    <div class="pin-card" id="pinCard">
+      <div class="pin-icon">🔒</div>
+      <h2>Akses Terbatas</h2>
+      <p>Masukkan PIN keamanan untuk membuka halaman <strong>Monev Administrasi APBDesa</strong>.</p>
+      <form id="pinForm">
+        <input
+          type="password"
+          id="pinInput"
+          class="pin-input"
+          inputmode="numeric"
+          maxlength="8"
+          placeholder="••••••"
+          autocomplete="off"
+          required
+        />
+        <div id="pinError" class="pin-error"></div>
+        <button type="submit" class="pin-btn">Masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- HALAMAN UTAMA -->
   <div class="container no-print">
     <header>
       <div>
@@ -137,6 +262,7 @@
         <button class="outline small" onclick="openPrintMonev()">Cetak Rekap Monev</button>
         <button class="accent small" onclick="openPrintBAP()">Cetak Berita Acara</button>
         <button class="secondary small" onclick="resetDemo()">Reset Contoh</button>
+        <button class="danger small" onclick="lockApp()">Kunci</button>
       </div>
     </header>
 
@@ -145,9 +271,9 @@
         type="url"
         id="gasUrlInput"
         placeholder="Tempel Web App URL Google Apps Script (https://script.google.com/macros/s/.../exec)"
-		value="https://script.google.com/macros/s/AKfycbz5xrukCQixrXnh4eUPJSgnxY9t907iL4G9fCkJmh3AwgigABTbC6tye9bU_zzgSWrNRw/exec"
+        value="https://script.google.com/macros/s/AKfycbz5xrukCQixrXnh4eUPJSgnxY9t907iL4G9fCkJmh3AwgigABTbC6tye9bU_zzgSWrNRw/exec"
         oninput="updateGasUrl(this.value)"
-		hidden
+        hidden
       />
       <button type="button" class="outline small" id="btnLoadSheets" onclick="loadFromSheets()">Muat dari Sheets</button>
       <button type="button" class="small" id="btnSaveSheets" onclick="saveToSheets()">Simpan ke Sheets</button>
@@ -380,10 +506,52 @@
   </div>
 
   <script>
+    // ===== KONFIGURASI PIN AKSES =====
+    const ACCESS_PIN = "522721"; // Ubah PIN sesuai kebutuhan
+    const PIN_SESSION_KEY = "monev_adm_pin_unlocked_v1";
+
+    function unlockApp() {
+      document.body.classList.remove("locked");
+      document.getElementById("pinOverlay").classList.add("hidden");
+      sessionStorage.setItem(PIN_SESSION_KEY, "1");
+      renderAll();
+    }
+
+    function lockApp() {
+      sessionStorage.removeItem(PIN_SESSION_KEY);
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").textContent = "";
+      document.body.classList.add("locked");
+      document.getElementById("pinOverlay").classList.remove("hidden");
+      setTimeout(() => document.getElementById("pinInput").focus(), 50);
+    }
+
+    document.getElementById("pinForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inputEl = document.getElementById("pinInput");
+      const errorEl = document.getElementById("pinError");
+      const cardEl = document.getElementById("pinCard");
+      const val = inputEl.value.trim();
+
+      if (val === ACCESS_PIN) {
+        errorEl.textContent = "";
+        unlockApp();
+      } else {
+        errorEl.textContent = "PIN salah. Silakan coba lagi.";
+        inputEl.value = "";
+        inputEl.focus();
+        cardEl.classList.remove("shake");
+        void cardEl.offsetWidth; // restart animasi
+        cardEl.classList.add("shake");
+      }
+    });
+
+    // ===== KONFIGURASI APLIKASI =====
     const STORAGE_KEY = "monev_apbdesa_gas_v1";
     const GAS_URL_KEY = "monev_apbdesa_gas_url_v1";
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbz5xrukCQixrXnh4eUPJSgnxY9t907iL4G9fCkJmh3AwgigABTbC6tye9bU_zzgSWrNRw/exec";
 
-    let gasUrl = localStorage.getItem(GAS_URL_KEY) || "";
+    let gasUrl = localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL;
     let isBusy = false;
 
     function setSyncStatus(msg, isError = false) {
@@ -537,7 +705,6 @@
       }
     }
 
-    // State khusus untuk disimpan ke Google Sheets agar sel tidak penuh oleh base64 besar
     function buildSheetPayloadState() {
       const cleanKegiatan = (appState.kegiatan || []).map(k => ({
         ...k,
@@ -547,7 +714,6 @@
           driveId: f.driveId || "",
           url: f.url || "",
           viewUrl: f.viewUrl || "",
-          // Simpan dataUrl hanya jika belum terupload ke Drive
           dataUrl: (f.url || f.viewUrl) ? "" : (f.dataUrl || "")
         }))
       }));
@@ -598,7 +764,6 @@
       setSyncStatus("Mengunggah lampiran & menyimpan ke Google Sheets...");
 
       try {
-        // Upload TTD pemeriksa yang masih berupa base64 ke Google Drive
         for (let i = 0; i < appState.bap.pemeriksa.length; i++) {
           const p = appState.bap.pemeriksa[i];
           if (p.ttd && p.ttd.startsWith("data:image/") && !p.ttdUrl) {
@@ -1487,7 +1652,13 @@
       renderBapForm();
     }
 
-    renderAll();
+    // Cek sesi PIN saat halaman dibuka
+    if (sessionStorage.getItem(PIN_SESSION_KEY) === "1") {
+      unlockApp();
+    } else {
+      setTimeout(() => document.getElementById("pinInput").focus(), 100);
+    }
   </script>
 </body>
 </html>
+```[cite: 2]
